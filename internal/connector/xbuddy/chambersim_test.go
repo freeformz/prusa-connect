@@ -178,9 +178,8 @@ func TestAChamberOffQueuedWhileAwayFollowsTheStateItComesBackIn(t *testing.T) {
 	}
 }
 
-// An XL with its enclosure on reports the enclosure's air at the chamber
-// reading, and nothing at the chamber target.
-func TestAnXLWithItsEnclosureReportsTheChamberReading(t *testing.T) {
+// An XL reports its enclosure temperature, fan speed and filter use, but has no chamber target.
+func TestAnXLReportsItsEnclosureReadings(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
@@ -227,7 +226,8 @@ func TestAnMK4ReportsNoChamber(t *testing.T) {
 			select {
 			case patch := <-session.State():
 				switch patch.Path {
-				case "/temperature/chamber", "/temperature/chamber_target", "/chamber/fan_pwm_target":
+				case "/temperature/chamber", "/temperature/chamber_target", "/chamber/fan_pwm_target",
+					"/enclosure/fan_rpm", "/enclosure/filter_time_used_s":
 					t.Fatalf("an MK4 wrote %s = %s", patch.Path, patch.Value)
 				case "/temperature/bed":
 					frames++
