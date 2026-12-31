@@ -625,8 +625,8 @@ describe('PrinterStatusPanel', () => {
     expect(zoneIn(container)).toBeNull();
   });
 
-  // A printer with no USB drive is told so where the drop target would be,
-  // and one this server cannot hear has its own story instead.
+  // A printer with no writable storage is told so where the drop target would
+  // be, and one this server cannot hear has its own story instead.
   it('says why there is no drop target, and offers to ask again', async () => {
     const onRecheck = vi.fn();
     const { container, rerender } = await render(PrinterStatusPanel, {
@@ -634,9 +634,7 @@ describe('PrinterStatusPanel', () => {
     });
 
     expect(zoneIn(container)).toBeNull();
-    await expect
-      .element(page.getByText('No USB drive in the printer'))
-      .toBeVisible();
+    await expect.element(page.getByText('No writable storage')).toBeVisible();
     await page.getByRole('button', { name: 'Check again' }).click();
     expect(onRecheck).toHaveBeenCalledOnce();
 
@@ -650,7 +648,28 @@ describe('PrinterStatusPanel', () => {
         onRecheck,
       }),
     );
-    expect(container.textContent).not.toContain('No USB drive in the printer');
+    expect(container.textContent).not.toContain('No writable storage');
+  });
+
+  it('distinguishes read-only storage from missing storage', async () => {
+    const onRecheck = vi.fn();
+    const { container } = await render(PrinterStatusPanel, {
+      props: props({
+        device: idle(),
+        uploadBlock: 'readOnlyStorage',
+        onRecheck,
+      }),
+    });
+
+    await expect.element(page.getByText('Storage is read-only')).toBeVisible();
+    await expect
+      .element(
+        page.getByText(/The printer reported storage, but it is read-only/u),
+      )
+      .toBeVisible();
+    await page.getByRole('button', { name: 'Check again' }).click();
+    expect(onRecheck).toHaveBeenCalledOnce();
+    expect(container.textContent).not.toContain('No USB drive');
   });
 
   // A printer of a server below prints only from a shared folder, so the

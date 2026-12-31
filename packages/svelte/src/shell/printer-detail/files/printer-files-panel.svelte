@@ -251,7 +251,10 @@
   const rootBlock = $derived.by((): UploadBlock | undefined => {
     if (remote) return undefined;
 
-    return uploadBlock === 'storagesUnknown' ? uploadBlock : 'noStorage';
+    return uploadBlock === 'storagesUnknown' ||
+      uploadBlock === 'readOnlyStorage'
+      ? uploadBlock
+      : 'noStorage';
   });
 
   // The rule divides the upload from the listing or it divides nothing.

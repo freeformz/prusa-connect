@@ -121,7 +121,7 @@ export interface StorageScreenProps {
   locked?: readonly string[] | undefined;
   /**
    * What each printer said its storages are. Opening the picker asks the
-   * printers again, and one with no USB drive is offered with that reason.
+   * printers again, and one with no writable storage is offered with that reason.
    */
   printerStorages?: Pick<PrinterStorages, 'check' | 'noStorage'> | undefined;
   /**

@@ -154,9 +154,9 @@
   />
 </Story>
 
-<!-- The free printer answered with no USB drive, so the file has nowhere to
-     land on it. -->
-<Story name="A Printer With No USB Drive" asChild>
+<!-- The free printer answered with no writable storage, so the file has
+     nowhere to land on it. -->
+<Story name="A Printer With No Writable Storage" asChild>
   <PrintDialog
     open
     onOpenChange={() => undefined}

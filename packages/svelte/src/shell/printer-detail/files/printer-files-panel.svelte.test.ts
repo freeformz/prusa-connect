@@ -1065,9 +1065,9 @@ describe('PrinterFilesPanel', () => {
   });
 
   // The empty path is the drives themselves.
-  // A printer with no drive lists nothing at the root. That is a drive to put
-  // in, said with the same words the upload uses, and asking again is offered.
-  it('tells no USB drive from an empty folder, and asks the printer again', async () => {
+  // A printer with no writable storage lists nothing at the root. The block
+  // uses the same words as the upload and offers to ask again.
+  it('tells no writable storage from an empty folder, and asks the printer again', async () => {
     const onRecheck = vi.fn();
     await render(PrinterFilesPanel, {
       props: props({
@@ -1077,9 +1077,22 @@ describe('PrinterFilesPanel', () => {
       }),
     });
 
-    await expect
-      .element(page.getByText('No USB drive in the printer'))
-      .toBeVisible();
+    await expect.element(page.getByText('No writable storage')).toBeVisible();
+    await page.getByRole('button', { name: 'Check again' }).click();
+    expect(onRecheck).toHaveBeenCalledOnce();
+  });
+
+  it('shows read-only storage at the empty root', async () => {
+    const onRecheck = vi.fn();
+    await render(PrinterFilesPanel, {
+      props: props({
+        files: source({ directory: '', entries: [] }),
+        uploadBlock: 'readOnlyStorage',
+        onRecheck,
+      }),
+    });
+
+    await expect.element(page.getByText('Storage is read-only')).toBeVisible();
     await page.getByRole('button', { name: 'Check again' }).click();
     expect(onRecheck).toHaveBeenCalledOnce();
   });

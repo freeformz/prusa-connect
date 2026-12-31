@@ -75,8 +75,8 @@ export interface PrintTargetOptions {
   /** The printers held by another operator or by a command still running. */
   readonly locked?: readonly string[] | undefined;
   /**
-   * The printers that answered and have no storage they can write to, which
-   * is no USB drive in them. A file from this server has nowhere to land.
+   * The printers that answered and have no storage they can write to. A file
+   * from this server has nowhere to land.
    */
   readonly noStorage?: readonly string[] | undefined;
   /**

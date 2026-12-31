@@ -114,8 +114,8 @@ describe('printTargetOf', () => {
     expect(free.ready).toBe(true);
   });
 
-  // A file from this server has nowhere to land on a printer with no USB drive.
-  it('refuses a printer that answered with no drive to write to', () => {
+  // A file from this server has nowhere to land on a printer with no writable storage.
+  it('refuses a printer that answered with no writable storage', () => {
     const bare = printTargetOf(printerOf('one', 'IDLE'), {
       noStorage: ['one'],
     });

@@ -43,7 +43,7 @@
   const transitions = $derived(
     ctx.deviceStates.transitionsOf(devices.map((device) => device.kind)),
   );
-  // The printers with no USB drive to put the file on, once they answered.
+  // The printers with no writable storage to put the file on, once they answered.
   const noStorage = $derived(
     devices
       .filter((device) => ctx.printerStorages.noStorage(device.id))

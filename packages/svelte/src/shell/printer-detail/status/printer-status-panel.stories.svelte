@@ -671,14 +671,25 @@
   />
 </Story>
 
-<!-- No USB drive in the printer: the reason stands where the drop zone was. -->
-<Story name="No USB Drive" asChild>
+<!-- No writable storage in the printer: the reason stands where the drop zone was. -->
+<Story name="No Writable Storage" asChild>
   <PrinterStatusPanel
     device={printer('IDLE')}
     {telemetry}
     {commands}
     now={NOW}
     uploadBlock="noStorage"
+    onRecheck={() => undefined}
+  />
+</Story>
+
+<Story name="Read Only Storage" asChild>
+  <PrinterStatusPanel
+    device={printer('IDLE')}
+    {telemetry}
+    {commands}
+    now={NOW}
+    uploadBlock="readOnlyStorage"
     onRecheck={() => undefined}
   />
 </Story>

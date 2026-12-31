@@ -40,10 +40,10 @@ describe('uploadBlockOf', () => {
       'noStorage',
     ],
     [
-      'only a locked drive',
+      'only a read-only drive',
       { storages: { items: [usb(true)], reported: true } },
       'uploads',
-      'noStorage',
+      'readOnlyStorage',
     ],
     [
       'no answer yet',
@@ -123,6 +123,12 @@ describe('uploadBlockOf', () => {
       { storages: { items: [], reported: true } },
       undefined,
       'noStorage',
+    ],
+    [
+      'only a read-only drive and no server storage',
+      { storages: { items: [usb(true)], reported: true } },
+      undefined,
+      'readOnlyStorage',
     ],
     [
       'a printer that has not said where it keeps a file',

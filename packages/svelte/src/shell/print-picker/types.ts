@@ -67,7 +67,7 @@ export interface PrintDialogProps {
   transitions?: readonly StateTransition[] | undefined;
   /** The printers held by another operator or by a command still running. */
   locked?: readonly string[] | undefined;
-  /** The printers that answered and have no USB drive to put the file on. */
+  /** The printers that answered and have no writable storage for the file. */
   noStorage?: readonly string[] | undefined;
   /**
    * Every transfer the server is running, newest first. A printer the file is

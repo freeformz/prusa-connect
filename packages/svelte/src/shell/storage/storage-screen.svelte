@@ -548,7 +548,7 @@
   /** True where a row may be sent to a printer: a file, and a print call to make. */
   const printable = $derived(onPrint !== undefined && devices.length > 0);
 
-  // The printers with no USB drive to put the file on, once they answered.
+  // The printers with no writable storage to put the file on, once they answered.
   const noStorage = $derived(
     devices
       .filter((device) => printerStorages?.noStorage(device.id) === true)

@@ -9,13 +9,15 @@ export type DeviceStorages = components['schemas']['DeviceStorages'];
 /**
  * Why a file cannot be put on a printer from here, before anything is sent.
  *
- * - `noStorage`: the printer answered and has nowhere to write, which on a
- *   Prusa printer means no USB drive is in it
+ * - `noStorage`: the printer answered and reported no storage it can write to
+ * - `readOnlyStorage`: the printer answered with storage, but none of it can be
+ *   written to
  * - `storagesUnknown`: the printer has not said what storages it holds yet
  * - `noServerStorage`: this server has no storage to hold the file on its way
  *   to the printer, and the printer takes no file straight from the browser
  */
-export type UploadBlock = 'noStorage' | 'storagesUnknown' | 'noServerStorage';
+export type UploadBlock =
+  'noStorage' | 'readOnlyStorage' | 'storagesUnknown' | 'noServerStorage';
 
 /**
  * The capability key of a printer that reads a file once, from its first
@@ -94,7 +96,8 @@ export const uploadBlockOf = (
   }
 
   if (!storages.reported) return 'storagesUnknown';
-  if (writableStorageOf(storages.items ?? []) === undefined) return 'noStorage';
+  const items = storages.items ?? [];
+  if (writableStorageOf(items) !== undefined) return undefined;
 
-  return undefined;
+  return items.length > 0 ? 'readOnlyStorage' : 'noStorage';
 };

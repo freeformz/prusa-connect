@@ -380,14 +380,25 @@
   />
 </Story>
 
-<!-- The empty path lists the storages themselves, and with no USB drive in
-     the printer there are none. -->
+<!-- The empty path lists the storages themselves, and with no writable
+     storage in the printer there are none. -->
 <Story name="No Storage At All" asChild>
   <PrinterFilesPanel
     {device}
     {commands}
     files={source({ directory: '' })}
     uploadBlock="noStorage"
+    onRecheck={() => undefined}
+  />
+</Story>
+
+<!-- The printer reported storage, but none of it can be written to. -->
+<Story name="Read Only Storage" asChild>
+  <PrinterFilesPanel
+    {device}
+    {commands}
+    files={source({ directory: '' })}
+    uploadBlock="readOnlyStorage"
     onRecheck={() => undefined}
   />
 </Story>

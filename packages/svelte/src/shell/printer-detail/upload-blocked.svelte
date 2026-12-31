@@ -30,6 +30,10 @@
       title: 'printerDetail.uploadBlocked.noStorage.title',
       note: 'printerDetail.uploadBlocked.noStorage.note',
     },
+    readOnlyStorage: {
+      title: 'printerDetail.uploadBlocked.readOnlyStorage.title',
+      note: 'printerDetail.uploadBlocked.readOnlyStorage.note',
+    },
     storagesUnknown: {
       title: 'printerDetail.uploadBlocked.storagesUnknown.title',
       note: 'printerDetail.uploadBlocked.storagesUnknown.note',

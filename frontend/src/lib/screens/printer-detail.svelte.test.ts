@@ -306,13 +306,17 @@ describe('a printer that takes a file straight', () => {
       },
     ],
   });
-  const routesFor = (capabilities: string[], storages = uploads): Routes => ({
+  const routesFor = (
+    capabilities: string[],
+    storages = uploads,
+    printerStorages = drives,
+  ): Routes => ({
     'GET /api/v1/devices': json(200, {
       items: [{ ...printer('a'), capabilities }],
       total: 1,
     }),
     'GET /api/v1/devices/a/files': json(200, { items: [] }),
-    'GET /api/v1/devices/a/storages': drives,
+    'GET /api/v1/devices/a/storages': printerStorages,
     'GET /api/v1/storages': storages,
   });
   const nowhere = json(200, { items: [] });
@@ -332,6 +336,41 @@ describe('a printer that takes a file straight', () => {
       input.dispatchEvent(new Event('change', { bubbles: true }));
     }
   };
+
+  it('distinguishes a read-only printer storage', async () => {
+    const readOnly = json(200, {
+      items: [
+        {
+          free_space: 1024,
+          mountpoint: '/sd',
+          name: 'sd',
+          read_only: true,
+          type: 'SD',
+        },
+      ],
+      reported: true,
+    });
+    const routes = routesFor(['core.feature.file_upload'], uploads, readOnly);
+    const fetcher = stubFetch(routes);
+    vi.stubGlobal('fetch', fetcher.fetch);
+
+    await render(PrinterDetail, {
+      props: {
+        ctx: appContext(routes, { params: { id: 'a', tab: 'status' } }),
+      },
+    });
+
+    await expect.element(page.getByText('Storage is read-only')).toBeVisible();
+    await expect
+      .element(
+        page.getByText(/The printer reported storage, but it is read-only/u),
+      )
+      .toBeVisible();
+    await page.getByRole('button', { name: 'Check again' }).click();
+    await vi.waitFor(() => {
+      expect(fetcher.count('GET /api/v1/devices/a/storages')).toBe(2);
+    });
+  });
 
   it('offers the upload area on a server with no storage', async () => {
     const routes = routesFor(STRAIGHT, nowhere);
