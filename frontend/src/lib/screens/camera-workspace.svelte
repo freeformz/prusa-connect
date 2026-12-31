@@ -24,6 +24,7 @@
     pushUrlOf,
     go,
     shortcuts = false,
+    overviewControlsBelow = false,
   }: {
     feed: CameraFeed;
     /** The declared cameras, which the screen reads once it opens. */
@@ -32,6 +33,8 @@
     go: (path: string) => void;
     /** Whether F and Space act on this camera, as they do on a printer's page. */
     shortcuts?: boolean;
+    /** Whether a narrow overview has room for controls below the picture. */
+    overviewControlsBelow?: boolean;
   } = $props();
 
   const slots = getSlotContext();
@@ -90,6 +93,7 @@
   {...feed}
   overview
   {shortcuts}
+  {overviewControlsBelow}
   view={drawsView ? view : undefined}
   {overlay}
   alt={name}

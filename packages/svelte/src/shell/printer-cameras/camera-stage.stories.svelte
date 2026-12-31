@@ -30,6 +30,24 @@
   </div>
 </Story>
 
+<Story name="Narrow overview controls" asChild>
+  <div class="w-48">
+    <CameraStage
+      {camera}
+      pictures={picturesOf(camera)}
+      alt={camera.name}
+      overview
+      overviewControlsBelow
+      declared={undefined}
+      deviceId={PRINTER}
+      writable={false}
+      busy={false}
+      onSave={() => undefined}
+      onOpenDetail={() => undefined}
+    />
+  </div>
+</Story>
+
 <Story name="Turned picture" asChild>
   <div class="max-w-2xl">
     <CameraStage

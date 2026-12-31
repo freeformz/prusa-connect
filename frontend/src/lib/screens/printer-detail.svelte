@@ -1341,6 +1341,7 @@
           ctx.go(path);
         }}
         shortcuts
+        overviewControlsBelow
       />
     </div>
   {/key}

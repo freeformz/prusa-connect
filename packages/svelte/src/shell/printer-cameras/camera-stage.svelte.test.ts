@@ -63,6 +63,69 @@ describe('camera overview workspace', () => {
     await expectNoViolations(container);
   });
 
+  it('puts narrow overview controls in a full-size row below the picture', async () => {
+    await page.viewport(193, 320);
+    document.documentElement.dir = 'rtl';
+    onTestFinished(() => {
+      document.documentElement.removeAttribute('dir');
+      void page.viewport(414, 896);
+    });
+    const { container } = await render(CameraStage, {
+      props: {
+        ...props,
+        overviewControlsBelow: true,
+        onOpenDetail: () => undefined,
+      },
+    });
+    const frame = container.querySelector<HTMLElement>(
+      '[data-camera-overview] > [data-slot="aspect-ratio"]',
+    );
+    const stage = container.querySelector<HTMLElement>(
+      '[data-camera-overview]',
+    );
+    const dock = container.querySelector<HTMLElement>('[data-camera-dock]');
+    const fullscreen = container.querySelector<HTMLElement>(
+      '[data-camera-fullscreen]',
+    );
+    const detail = container.querySelector<HTMLElement>(
+      '[data-camera-open-detail]',
+    );
+    const controls = [dock, fullscreen, detail];
+    if (
+      frame === null ||
+      stage === null ||
+      controls.some((control) => control === null)
+    )
+      throw new Error('Camera overview controls are missing');
+
+    const frameBox = frame.getBoundingClientRect();
+    const stageBox = stage.getBoundingClientRect();
+    for (const control of controls) {
+      if (control === null)
+        throw new Error('Camera overview control is missing');
+      const box = control.getBoundingClientRect();
+      expect(box.top).toBeGreaterThanOrEqual(frameBox.bottom);
+      expect(box.bottom).toBeLessThanOrEqual(stageBox.bottom);
+      expect(box.left).toBeGreaterThanOrEqual(frameBox.left);
+      expect(box.right).toBeLessThanOrEqual(frameBox.right);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    }
+    if (fullscreen === null || detail === null || dock === null)
+      throw new Error('Camera overview controls are missing');
+    expect(fullscreen.getBoundingClientRect().left).toBeGreaterThan(
+      detail.getBoundingClientRect().left,
+    );
+
+    await page.getByRole('button', { name: 'Play bed-cam live' }).click();
+    await expect
+      .element(page.getByRole('button', { name: 'Stop bed-cam' }))
+      .toBeVisible();
+    const liveDock = dock.getBoundingClientRect();
+    expect(liveDock.top).toBeGreaterThanOrEqual(frameBox.bottom);
+    expect(liveDock.bottom).toBeLessThanOrEqual(stageBox.bottom);
+  });
+
   it('opens complete settings in fullscreen and returns playing state and focus', async () => {
     await render(CameraStage, { props });
     await page.getByRole('button', { name: 'Play bed-cam live' }).click();

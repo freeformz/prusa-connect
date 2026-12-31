@@ -65,6 +65,55 @@ it('keeps playback when the dashboard camera opens and closes its workspace', as
     .toHaveFocus();
 });
 
+it('keeps narrow fixed-height tile controls over the picture', async () => {
+  await page.viewport(193, 320);
+  onTestFinished(() => page.viewport(414, 896));
+  const { container } = await render(TileStory, {
+    props: {
+      context: contextFor(),
+      tile: CameraTile,
+      type: 'camera',
+      config: { camera: camera.name },
+    },
+  });
+  const viewport = container.querySelector<HTMLElement>(
+    '.dashboard-camera-viewport',
+  );
+  const frame = container.querySelector<HTMLElement>(
+    '[data-camera-overview] > [data-slot="aspect-ratio"]',
+  );
+  const dock = container.querySelector<HTMLElement>('[data-camera-dock]');
+  const fullscreen = container.querySelector<HTMLElement>(
+    '[data-camera-fullscreen]',
+  );
+  if (
+    viewport === null ||
+    frame === null ||
+    dock === null ||
+    fullscreen === null
+  )
+    throw new Error('Dashboard camera controls are missing');
+  viewport.style.inlineSize = '193px';
+  viewport.style.blockSize = '109px';
+
+  await expect
+    .poll(() => frame.getBoundingClientRect().width)
+    .toBeGreaterThan(0);
+  const frameBox = frame.getBoundingClientRect();
+  for (const control of [dock, fullscreen]) {
+    const box = control.getBoundingClientRect();
+    expect(box.top).toBeGreaterThanOrEqual(frameBox.top);
+    expect(box.bottom).toBeLessThanOrEqual(frameBox.bottom);
+  }
+  expect(viewport.scrollHeight).toBeLessThanOrEqual(viewport.clientHeight);
+
+  await page.getByRole('button', { name: 'Play bed-cam live' }).click();
+  await expect
+    .element(page.getByRole('button', { name: 'Stop bed-cam' }))
+    .toBeVisible();
+  expect(viewport.scrollHeight).toBeLessThanOrEqual(viewport.clientHeight);
+});
+
 it('shows the shared problem indicator for an offline dashboard camera', async () => {
   await render(TileStory, {
     props: {

@@ -45,6 +45,7 @@
     onSave,
     playing = $bindable(false),
     shortcuts = false,
+    overviewControlsBelow = false,
   }: {
     camera: Camera;
     overview?: boolean;
@@ -65,6 +66,8 @@
     playing?: boolean;
     /** F expands the camera and Space plays or stops it, as on a printer's page. */
     shortcuts?: boolean;
+    /** Whether a narrow overview has room for its controls below the picture. */
+    overviewControlsBelow?: boolean;
   } = $props();
 
   let stage: HTMLDivElement | undefined = $state();
@@ -385,6 +388,7 @@
   bind:this={stage}
   data-part="camera-stage"
   data-camera-overview={overview ? '' : undefined}
+  data-camera-overview-controls={overviewControlsBelow ? '' : undefined}
   data-camera-shortcuts={shortcuts ? '' : undefined}
   data-module-controls={tools.content === undefined ? undefined : ''}
   class={[
@@ -571,11 +575,52 @@
     inset-inline-end: calc(var(--spacing) * 3);
   }
   @container camera (width < 20rem) {
-    [data-camera-overview][data-part='camera-stage']
+    [data-camera-overview]:not(
+        [data-camera-overview-controls]
+      )[data-part='camera-stage']
       :global([data-camera-dock]) {
       inset-inline: 0;
       margin-inline: auto;
       inline-size: fit-content;
+    }
+  }
+  @container camera (width < 20rem) {
+    /* A small overview has no room for three touch targets over the picture.
+       Keep the targets full size in one row under it. The workspace has its own
+       layout. */
+    [data-camera-overview][data-camera-overview-controls][data-part='camera-stage']
+      > :global([data-slot='aspect-ratio']) {
+      margin-block-end: var(--spacing-camera-mobile-row);
+      overflow: visible;
+    }
+    [data-camera-overview][data-camera-overview-controls][data-part='camera-stage']
+      > :global([data-slot='aspect-ratio'] [data-camera-dock]) {
+      inset-block-start: calc(
+        100% + var(--spacing-camera-mobile-row) - var(--spacing-touch-target)
+      );
+      inset-block-end: auto;
+      inset-inline: 0;
+      inline-size: fit-content;
+      margin-inline: auto;
+      translate: none;
+    }
+    [data-camera-overview][data-camera-overview-controls][data-part='camera-stage']
+      > :global([data-slot='aspect-ratio'] [data-camera-fullscreen]),
+    [data-camera-overview][data-camera-overview-controls][data-part='camera-stage']
+      > :global([data-slot='aspect-ratio'] [data-camera-open-detail]) {
+      inset-block-start: calc(
+        100% + var(--spacing-camera-mobile-row) - var(--spacing-touch-target)
+      );
+      inset-block-end: auto;
+    }
+    [data-camera-overview][data-camera-overview-controls][data-part='camera-stage']
+      > :global([data-slot='aspect-ratio'] [data-camera-fullscreen]) {
+      inset-inline-start: 0;
+      inset-inline-end: auto;
+    }
+    [data-camera-overview][data-camera-overview-controls][data-part='camera-stage']
+      > :global([data-slot='aspect-ratio'] [data-camera-open-detail]) {
+      inset-inline-end: 0;
     }
   }
 </style>
