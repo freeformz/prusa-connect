@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 
+import { PRINTER_STATE_LABEL_KEY } from '../../domain';
+import { t } from '../../i18n';
 import { expectNoViolations } from '../../test/axe';
 import PrinterCard from './printer-card.svelte';
 // Not exported from the package: the test reaches for the fixture under
@@ -294,4 +296,41 @@ describe('PrinterCard', () => {
 
     expect(withEmptyHeight).toBe(withoutHeight);
   });
+
+  // Information about a printer is not its error, so it is not drawn as one.
+  it.each([
+    ['info', 'text-muted-foreground', 'printers.severity.info'],
+    ['warning', 'text-destructive-text', 'printers.severity.warning'],
+    ['error', 'text-destructive-text', 'printers.severity.error'],
+  ] as const)(
+    'writes the %s note of a printer in ERROR as %s',
+    async (severity, tone, label) => {
+      const screen = await render(PrinterCard, {
+        props: {
+          row: row({
+            state: 'ERROR',
+            tier: 'critical',
+            statusNote: 'What the printer says.',
+            severity,
+          }),
+          shows: everything,
+        },
+      });
+
+      const note = screen.getByText('What the printer says.').element();
+      const line = note.closest('p');
+      expect(line?.classList.contains(tone)).toBe(true);
+      expect(line?.classList.contains('text-destructive-text')).toBe(
+        severity !== 'info',
+      );
+      expect(screen.container.textContent).toContain(t(label));
+      await expect
+        .element(
+          screen
+            .getByText(t(PRINTER_STATE_LABEL_KEY.ERROR), { exact: true })
+            .first(),
+        )
+        .toBeVisible();
+    },
+  );
 });

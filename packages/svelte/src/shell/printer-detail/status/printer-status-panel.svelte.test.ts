@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 
 import { capabilityFor, LIFECYCLE_VERBS, type Device } from '../../../domain';
-import { formatDate, formatDuration } from '../../../i18n';
+import { formatDate, formatDuration, t } from '../../../i18n';
 import { expectNoViolations } from '../../../test/axe';
 import { fakeDevice } from '../../../test/fakes';
 import type { CameraFeed } from '../../printer-cameras';
@@ -1221,6 +1221,177 @@ describe('PrinterStatusPanel', () => {
       expect(container.textContent).not.toContain('only the answers');
     });
   });
+
+  describe('an issue that is only information about the printer', () => {
+    const SUMMARY = 'No capability profile covered this model and firmware.';
+    const ACTION = 'Report the model and firmware so a profile can be added.';
+
+    const issues: PrinterStatusPanelProps['issues'] = {
+      entryOf: (reason) =>
+        reason === 'no_capability_profile'
+          ? {
+              reason,
+              severity: 'info',
+              summary: SUMMARY,
+              action: ACTION,
+              description: '',
+              version: '1.0.0',
+            }
+          : undefined,
+    };
+
+    const unprofiled = (state: string, detail?: string): Device =>
+      device(state, {
+        issues: [
+          {
+            reason: 'no_capability_profile',
+            severity: 'info',
+            ...(detail === undefined ? {} : { detail }),
+          },
+        ],
+      });
+
+    /** What one of the panel's banners says, or nothing when it is not drawn. */
+    const words = (
+      container: HTMLElement,
+      slot: 'printer-problem' | 'printer-notice',
+    ): string =>
+      container.querySelector(`[data-slot="${slot}"]`)?.textContent ?? '';
+
+    it.each([
+      ['ERROR', 'printerDetailStatus.problem.error'],
+      ['ATTENTION', 'printerDetailStatus.problem.attention'],
+    ])(
+      'does not give it as the cause under the %s heading',
+      async (state, heading) => {
+        const { container } = await render(PrinterStatusPanel, {
+          props: props({
+            device: unprofiled(state),
+            issues,
+            problemHref: '#/printers/p0/history',
+          }),
+        });
+
+        await expect.element(page.getByRole('alert')).toBeVisible();
+        const alert = words(container, 'printer-problem');
+        expect(alert).toContain(t(heading));
+        expect(alert).toContain(t('printerDetailStatus.problem.unknown'));
+        expect(alert).toContain(t('printerDetailStatus.problem.checkPrinter'));
+        expect(alert).not.toContain(SUMMARY);
+        expect(alert).not.toContain(ACTION);
+        await expect
+          .element(
+            page.getByRole('alert').getByRole('link', {
+              name: t('printerDetailStatus.problem.history'),
+            }),
+          )
+          .toHaveAttribute('href', '#/printers/p0/history');
+
+        // The information stays on the tab, as a note under its own heading.
+        await expect.element(page.getByRole('note')).toBeVisible();
+        const note = words(container, 'printer-notice');
+        expect(note).toContain(t('printers.severity.info'));
+        expect(note).toContain(SUMMARY);
+        expect(note).toContain(ACTION);
+      },
+    );
+
+    // Without the vocabulary the record's own detail is all there is to read,
+    // and it is still about the information rather than the error.
+    it("keeps the information's own detail out of the error", async () => {
+      const { container } = await render(PrinterStatusPanel, {
+        props: props({
+          device: unprofiled('ERROR', 'The profile is missing.'),
+        }),
+      });
+
+      await expect.element(page.getByRole('note')).toBeVisible();
+      expect(words(container, 'printer-problem')).toContain(
+        t('printerDetailStatus.problem.unknown'),
+      );
+      expect(words(container, 'printer-problem')).not.toContain(
+        'The profile is missing.',
+      );
+      expect(words(container, 'printer-notice')).toContain(
+        'The profile is missing.',
+      );
+    });
+
+    it('is one note on a printer with nothing wrong', async () => {
+      const { container } = await render(PrinterStatusPanel, {
+        props: props({ device: unprofiled('IDLE'), issues }),
+      });
+
+      await expect.element(page.getByRole('note')).toBeVisible();
+      expect(words(container, 'printer-notice')).toContain(SUMMARY);
+      expect(words(container, 'printer-notice')).toContain(ACTION);
+      await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['ERROR', 'error'],
+      ['ERROR', 'warning'],
+      ['ATTENTION', 'error'],
+      ['ATTENTION', 'warning'],
+    ] as const)(
+      'leaves the words of an %s printer with a %s issue in the alert',
+      async (state, severity) => {
+        const { container } = await render(PrinterStatusPanel, {
+          props: props({
+            device: device(state, {
+              issues: [
+                { reason: 'real', severity, detail: 'The fan stopped.' },
+                { reason: 'no_capability_profile', severity: 'info' },
+              ],
+            }),
+            issues,
+          }),
+        });
+
+        await expect.element(page.getByRole('alert')).toBeVisible();
+        expect(words(container, 'printer-problem')).toContain(
+          'The fan stopped.',
+        );
+        expect(words(container, 'printer-problem')).not.toContain(SUMMARY);
+        await expect.element(page.getByRole('note')).not.toBeInTheDocument();
+      },
+    );
+  });
+
+  // A person reads what is wrong before the question that asks for an answer.
+  it.each([
+    ['PRINTING', 'warning', 'printer-notice'],
+    ['ATTENTION', 'info', 'printer-notice'],
+    ['ATTENTION', 'info', 'printer-problem'],
+    ['ATTENTION', 'error', 'printer-problem'],
+  ] as const)(
+    "draws the banner of a %s printer with a %s issue above the printer's question",
+    async (state, severity, slot) => {
+      const { container } = await render(PrinterStatusPanel, {
+        props: props({
+          device: device(state, {
+            actions: ['observe', 'operate'],
+            capabilities: ['core.command.dialog_action'],
+            issues: [{ reason: 'some_reason', severity, detail: 'A note.' }],
+            state: {
+              '/state': state,
+              '/dialog/id': 7,
+              '/dialog/title': 'Filament runout',
+              '/dialog/buttons': ['Retry'],
+            },
+          }),
+        }),
+      });
+
+      await expect.element(page.getByText('Filament runout')).toBeVisible();
+      const banner = container.querySelector(`[data-slot="${slot}"]`);
+      const question = page.getByText('Filament runout').element();
+      expect(
+        banner!.compareDocumentPosition(question) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    },
+  );
 
   it('has nothing axe objects to', async () => {
     const { container } = await render(PrinterStatusPanel, { props: props() });

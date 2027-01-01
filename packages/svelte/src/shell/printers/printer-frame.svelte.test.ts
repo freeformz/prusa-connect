@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 
+import { PRINTER_STATE_LABEL_KEY } from '../../domain';
+import { t } from '../../i18n';
 import { expectNoViolations } from '../../test/axe';
 import PrinterFrame from './printer-frame.svelte';
 import type { CameraFeed } from '../printer-cameras';
@@ -190,4 +192,39 @@ describe('PrinterFrame camera group', () => {
     expect(container.querySelectorAll('h2').length).toBe(1);
     await expectNoViolations(container);
   });
+
+  // Information about a printer is not its error, so it is not drawn as one.
+  it.each([
+    ['info', 'text-muted-foreground'],
+    ['warning', 'text-destructive-text'],
+    ['error', 'text-destructive-text'],
+  ] as const)(
+    'writes the %s note of a printer in ERROR as %s',
+    async (severity, tone) => {
+      const screen = await render(PrinterFrame, {
+        props: {
+          row: row({
+            state: 'ERROR',
+            tier: 'critical',
+            statusNote: 'What the printer says.',
+            severity,
+          }),
+        },
+      });
+
+      const note = screen.getByText('What the printer says.').element();
+      const line = note.closest('p');
+      expect(line?.classList.contains(tone)).toBe(true);
+      expect(line?.classList.contains('text-destructive-text')).toBe(
+        severity !== 'info',
+      );
+      await expect
+        .element(
+          screen
+            .getByText(t(PRINTER_STATE_LABEL_KEY.ERROR), { exact: true })
+            .first(),
+        )
+        .toBeVisible();
+    },
+  );
 });

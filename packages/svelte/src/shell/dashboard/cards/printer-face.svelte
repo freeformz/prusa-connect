@@ -337,7 +337,12 @@
   {#if shows('issue') && view.statusNote !== undefined}
     <p
       data-part="printer-issue"
-      class={['flex items-start gap-2 text-sm', ISSUE_TONE[view.tier]]}
+      class={[
+        'flex items-start gap-2 text-sm',
+        view.severity === 'info'
+          ? 'text-muted-foreground'
+          : ISSUE_TONE[view.tier],
+      ]}
     >
       {#if view.severity !== undefined}
         <Badge variant={severityBadgeVariant(view.severity)} class="shrink-0">

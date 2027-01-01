@@ -45,6 +45,13 @@
   const progress = $derived(row.progress);
 
   const loud = $derived(row.tier === 'critical' || row.tier === 'attention');
+  // Information is not what stopped a printer, so its words stay quiet.
+  const noteTone = $derived.by(() => {
+    if (row.severity === 'info') return 'text-muted-foreground';
+    return row.tier === 'critical'
+      ? 'text-destructive-text'
+      : 'text-warning-text';
+  });
 </script>
 
 <Card
@@ -165,14 +172,7 @@
     </div>
 
     {#if loud && row.statusNote !== undefined}
-      <p
-        class={[
-          'text-xs',
-          row.tier === 'critical'
-            ? 'text-destructive-text'
-            : 'text-warning-text',
-        ]}
-      >
+      <p class={['text-xs', noteTone]}>
         {row.statusNote}
       </p>
     {/if}

@@ -10,7 +10,7 @@
   import type { PrinterHistorySource, PrintRow } from '../info/types';
   import type { TelemetrySource } from '../types';
   import PrinterStatusPanel from './printer-status-panel.svelte';
-  import type { PrinterTransferSource } from './types';
+  import type { PrinterStatusPanelProps, PrinterTransferSource } from './types';
 
   const { Story } = defineMeta({
     title: 'Parts/Screen components/Printer Detail/Status',
@@ -71,6 +71,18 @@
   };
 
   const commands = { onCommand: () => undefined };
+
+  /** The server's words for an issue that is only information. */
+  const UNPROFILED: PrinterStatusPanelProps['issues'] = {
+    entryOf: (reason) => ({
+      reason,
+      severity: 'info',
+      summary: 'No capability profile covered this model and firmware.',
+      action: 'Report the model and firmware so a profile can be added.',
+      description: '',
+      version: '1.0.0',
+    }),
+  };
 
   /** A filament runout dialog, as the firmware puts it on the state tree. */
   const DIALOG = {
@@ -448,6 +460,32 @@
 <Story name="Error without reason" asChild>
   <PrinterStatusPanel
     device={printer('ERROR')}
+    {telemetry}
+    {commands}
+    problemHref="#/printers/p0/history"
+  />
+</Story>
+
+<!-- The record's one issue is information about the printer, so the error keeps
+     its own words and the information is a note below it. -->
+<Story name="Error with only information" asChild>
+  <PrinterStatusPanel
+    device={printer('ERROR', {
+      issues: [{ reason: 'no_capability_profile', severity: 'info' }],
+    })}
+    issues={UNPROFILED}
+    {telemetry}
+    {commands}
+    problemHref="#/printers/p0/history"
+  />
+</Story>
+
+<Story name="Attention with only information" asChild>
+  <PrinterStatusPanel
+    device={printer('ATTENTION', {
+      issues: [{ reason: 'no_capability_profile', severity: 'info' }],
+    })}
+    issues={UNPROFILED}
     {telemetry}
     {commands}
     problemHref="#/printers/p0/history"

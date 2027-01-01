@@ -126,6 +126,26 @@
   />
 </Story>
 
+<Story name="Printer error with a profile notice" asChild>
+  <TileStory
+    context={contextOf([
+      {
+        ...waiting('mk3', 'MK3S shelf', 'ERROR'),
+        issues: [
+          {
+            reason: 'no_capability_profile',
+            severity: 'info',
+            detail: 'No capability profile covered this model and firmware.',
+          },
+        ],
+      },
+    ])}
+    tile={PrinterTile}
+    type="printer"
+    config={{ device: 'mk3' }}
+  />
+</Story>
+
 <Story name="Printer Not Chosen" asChild>
   <TileStory context={fleet} tile={PrinterTile} type="printer" />
 </Story>

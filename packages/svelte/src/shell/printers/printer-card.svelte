@@ -99,6 +99,12 @@
       : row.statusNote,
   );
 
+  // Information is not what stopped a printer, so its words stay quiet.
+  const loudIssue = $derived(
+    row.severity !== 'info' &&
+      (row.tier === 'critical' || row.tier === 'attention'),
+  );
+
   const progress = $derived(row.progress);
   const hasPrintProgress = $derived(
     progress !== null || printActivityOf(row) === 'active',
@@ -409,11 +415,13 @@
         <p
           class={[
             'flex items-start gap-2',
-            row.tier === 'critical' && 'text-base text-destructive-text',
-            row.tier === 'attention' && 'text-base text-warning-text',
-            row.tier !== 'critical' &&
-              row.tier !== 'attention' &&
-              'text-sm text-muted-foreground',
+            !loudIssue && 'text-sm text-muted-foreground',
+            loudIssue &&
+              row.tier === 'critical' &&
+              'text-base text-destructive-text',
+            loudIssue &&
+              row.tier === 'attention' &&
+              'text-base text-warning-text',
           ]}
         >
           {#if row.severity !== undefined}

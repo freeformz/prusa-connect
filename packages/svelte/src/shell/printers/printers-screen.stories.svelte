@@ -202,6 +202,30 @@
   />
 </Story>
 
+<Story name="Error with a profile notice" asChild>
+  <PrintersScreen
+    listing={fakeListing({
+      ...ADVERTISED,
+      items: [
+        {
+          ...fakeDevice('p0', 'Workshop printer'),
+          state: { '/state': 'ERROR' },
+          issues: [
+            {
+              reason: 'no_capability_profile',
+              severity: 'info',
+              detail: 'No capability profile covered this model and firmware.',
+            },
+          ],
+        },
+      ],
+    })}
+    printerCount={1}
+    {store}
+    {onAdd}
+  />
+</Story>
+
 <Story name="One Printer" asChild>
   <PrintersScreen listing={listingOf(1)} printerCount={1} {store} {onAdd} />
 </Story>

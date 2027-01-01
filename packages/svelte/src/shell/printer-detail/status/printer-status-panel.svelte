@@ -243,24 +243,19 @@
       printerState === 'ATTENTION' ||
       (variant === 'trouble' && problemNote !== undefined),
   );
-  const problemVariant = $derived.by(() => {
-    if (printerState === 'ERROR' || problem.severity === 'error') {
-      return 'destructive';
-    }
-    if (needsAttention || problem.severity === 'warning') return 'warning';
-    return 'info';
-  });
-  const problemTitle = $derived.by(() => {
-    if (needsAttention) {
-      return t(
-        printerState === 'ERROR'
-          ? 'printerDetailStatus.problem.error'
-          : 'printerDetailStatus.problem.attention',
-      );
-    }
-    return problem.severity
-      ? t(SEVERITY_LABEL_KEY[problem.severity])
-      : t('printers.issue');
+  // Information about a printer is not why it stopped. Under the error or
+  // attention heading it would read as the cause, so it stays a note of its own.
+  const informational = $derived(problem.severity === 'info');
+  const cause = $derived(
+    informational ? undefined : (problemNote ?? device.issues?.[0]?.detail),
+  );
+  const remedy = $derived(informational ? undefined : problemAction);
+  const showsNotice = $derived(
+    problemNote !== undefined && (!needsAttention || informational),
+  );
+  const noticeVariant = $derived.by(() => {
+    if (problem.severity === 'error') return 'destructive';
+    return problem.severity === 'warning' ? 'warning' : 'info';
   });
 
   // A bar with no reading draws itself as indeterminate — a full, pulsing
@@ -460,35 +455,48 @@
       </CardContent>
     </Card>
   {:else}
-    {#if needsAttention || problemNote !== undefined}
+    {#if needsAttention}
       <Alert
-        variant={problemVariant}
-        role={needsAttention ? 'alert' : 'note'}
+        variant={printerState === 'ERROR' || problem.severity === 'error'
+          ? 'destructive'
+          : 'warning'}
         data-slot="printer-problem"
       >
-        {#if needsAttention || problem.severity === 'error' || problem.severity === 'warning'}
+        <TriangleAlertIcon aria-hidden="true" />
+        <AlertTitle>
+          {t(
+            printerState === 'ERROR'
+              ? 'printerDetailStatus.problem.error'
+              : 'printerDetailStatus.problem.attention',
+          )}
+        </AlertTitle>
+        <AlertDescription>
+          <p>{cause ?? t('printerDetailStatus.problem.unknown')}</p>
+          <p>{remedy ?? t('printerDetailStatus.problem.checkPrinter')}</p>
+          {#if problemHref}
+            <a class="underline" href={problemHref}
+              >{t('printerDetailStatus.problem.history')}</a
+            >
+          {/if}
+        </AlertDescription>
+      </Alert>
+    {/if}
+    {#if showsNotice}
+      <Alert variant={noticeVariant} role="note" data-slot="printer-notice">
+        {#if problem.severity === 'error' || problem.severity === 'warning'}
           <TriangleAlertIcon aria-hidden="true" />
         {:else}
           <InfoIcon aria-hidden="true" />
         {/if}
         <AlertTitle>
-          {problemTitle}
+          {problem.severity
+            ? t(SEVERITY_LABEL_KEY[problem.severity])
+            : t('printers.issue')}
         </AlertTitle>
         <AlertDescription>
-          <p>
-            {problemNote ??
-              device.issues?.[0]?.detail ??
-              t('printerDetailStatus.problem.unknown')}
-          </p>
-          {#if problemAction !== undefined || needsAttention}
-            <p>
-              {problemAction ?? t('printerDetailStatus.problem.checkPrinter')}
-            </p>
-          {/if}
-          {#if needsAttention && problemHref}
-            <a class="underline" href={problemHref}
-              >{t('printerDetailStatus.problem.history')}</a
-            >
+          <p>{problemNote}</p>
+          {#if problemAction !== undefined}
+            <p>{problemAction}</p>
           {/if}
         </AlertDescription>
       </Alert>
